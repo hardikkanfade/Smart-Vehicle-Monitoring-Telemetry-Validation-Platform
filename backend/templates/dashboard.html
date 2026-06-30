@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Vehicle Telemetry & Validation Platform</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for Live Graphics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+            --font-outfit: 'Outfit', sans-serif;
+            --font-inter: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.1) 0px, transparent 50%),
+                radial-gradient(at 50% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-inter);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .header-title h1 {
+            font-family: var(--font-outfit);
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(to right, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.alert-active {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            color: var(--color-warning);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-success);
+            box-shadow: 0 0 8px var(--color-success);
+        }
+
+        .status-badge.alert-active .status-dot {
+            background-color: var(--color-warning);
+            box-shadow: 0 0 8px var(--color-warning);
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+
+        /* Card Styling */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-family: var(--font-outfit);
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+            border-left: 3px solid var(--accent-cyan);
+            padding-left: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Core Gauges */
+        .gauges-container {
+            grid-column: span 8;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .gauge-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .gauge-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .gauge-value {
+            font-family: var(--font-outfit);
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .gauge-unit {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-left: 2px;
+        }
+
+        /* Battery Bar */
+        .battery-container {
+            margin-top: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            height: 6px;
+            overflow: hidden;
+        }
+
+        .battery-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, var(--color-success), #34d399);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Live Charts */
+        .charts-container {
+            grid-column: span 8;
+            height: 300px;
+        }
+
+        /* Controls */
+        .controls-container {
+            grid-column: span 4;
+            grid-row: span 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        input, select {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            padding: 8px 12px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn {
+            flex: 1;
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--color-error), #dc2626);
+        }
+
+        /* Toggle Switches */
+        .toggle-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .toggle-container:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-label {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toggle-label span:first-child {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .toggle-label span:last-child {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            transition: .3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-cyan);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Active Alerts */
+        .alerts-list {
+            max-height: 220px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .alert-item {
+            display: flex;
+            flex-direction: column;
+            background: rgba(245, 158, 11, 0.05);
+            border: 1px solid rgba(245, 158, 11, 0.15);
+            border-radius: 8px;
+            padding: 10px 12px;
+            position: relative;
+        }
+
+        .alert-item.critical {
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid rgba(239, 68, 68, 0.15);
+        }
+
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .alert-type {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--color-warning);
+        }
+
+        .alert-item.critical .alert-type {
+            color: var(--color-error);
+        }
+
+        .alert-time {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .alert-msg {
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        /* Ingestion Logs Table */
+        .logs-container {
+            grid-column: span 12;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th {
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+
+        .status-indicator.valid {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--color-success);
+        }
+
+        .status-indicator.invalid {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--color-error);
+        }
+
+        .error-cell {
+            color: var(--color-error);
+            font-size: 11px;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Test Runner Output */
+        .test-output-panel {
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            color: #34d399;
+            height: 120px;
+            overflow-y: auto;
+            margin-top: 10px;
+            white-space: pre-wrap;
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Responsive */
+        @media(max-width: 1024px) {
+            .gauges-container, .charts-container {
+                grid-column: span 12;
+            }
+            .controls-container {
+                grid-column: span 12;
+            }
+            .gauges-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-title">
+                <h1>Smart Vehicle Telemetry Validation Platform</h1>
+                <p>Real-time SRE ingestion monitoring and telemetry integrity validation</p>
+            </div>
+            <div class="system-status">
+                <div id="connection-badge" class="status-badge">
+                    <div class="status-dot"></div>
+                    <span id="connection-status">Connected</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Grid Layout -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Side: Live Data (Gauges + Charts) -->
+            <div style="grid-column: span 8; display: flex; flex-direction: column; gap: 20px;">
+                
+                <!-- Live Gauges -->
+                <div class="gauges-container">
+                    <!-- Speed -->
+                    <div class="gauge-card">
+                        <div class="gauge-label">Speed</div>
+                        <div class="gauge-value"><span id="val-speed">0.00</span><span class="gauge-unit">km/h</span></div>
+                    </div>
+                    <!-- Battery -->
+                    <div class="gauge-card">
+                        <div class="gauge-label">Battery SOC</div>
+                        <div class="gauge-value"><span id="val-battery">0.00</span><span class="gauge-unit">%</span></div>
+                        <div class="battery-container">
+                            <div id="val-battery-bar" class="battery-bar"></div>
+                        </div>
+                    </div>
+                    <!-- Temp -->
+                    <div class="gauge-card">
+                        <div class="gauge-label">Motor Temp</div>
+                        <div class="gauge-value"><span id="val-temp">0.00</span><span class="gauge-unit">°C</span></div>
+                    </div>
+                    <!-- Health Score -->
+                    <div class="gauge-card">
+                        <div class="gauge-label">Health Score</div>
+                        <div class="gauge-value"><span id="val-health">100.00</span><span class="gauge-unit">%</span></div>
+                    </div>
+                </div>
+
+                <!-- Live Chart -->
+                <div class="card charts-container">
+                    <div class="card-title">Live Telemetry Trends</div>
+                    <div style="position: relative; height: 230px; width: 100%;">
+                        <canvas id="liveChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Side: Controls and Faults -->
+            <div class="controls-container">
+                
+                <!-- Simulator Control -->
+                <div class="card">
+                    <div class="card-title">Simulator Control</div>
+                    <div class="form-group">
+                        <label for="input-vehicle-id">Active Vehicle ID</label>
+                        <input type="text" id="input-vehicle-id" value="VEHICLE_001">
+                    </div>
+                    <div class="form-group">
+                        <label for="select-interval">Publishing Interval</label>
+                        <select id="select-interval">
+                            <option value="0.5">0.5 Seconds (Fast)</option>
+                            <option value="1.0" selected>1.0 Second (Normal)</option>
+                            <option value="2.0">2.0 Seconds (Slow)</option>
+                            <option value="5.0">5.0 Seconds (Eco)</option>
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button id="btn-sim-start" class="btn">Start</button>
+                        <button id="btn-sim-stop" class="btn btn-danger">Pause</button>
+                        <button id="btn-sim-apply" class="btn btn-secondary">Apply Config</button>
+                    </div>
+                </div>
+
+                <!-- Fault Injector -->
+                <div class="card">
+                    <div class="card-title">SRE Fault Injector</div>
+                    <!-- Packet Loss -->
+                    <div class="toggle-container">
+                        <div class="toggle-label">
+                            <span>Packet Loss</span>
+                            <span>Drop 20% of packages</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="fault-packet-loss">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- MQTT Disconnect -->
+                    <div class="toggle-container">
+                        <div class="toggle-label">
+                            <span>MQTT Disconnect</span>
+                            <span>Force broker timeout</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="fault-mqtt-disconnect">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- Corrupt Payload -->
+                    <div class="toggle-container">
+                        <div class="toggle-label">
+                            <span>Corrupt Payload</span>
+                            <span>Send malformed JSON</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="fault-corrupt-payload">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- DB Unavailability -->
+                    <div class="toggle-container">
+                        <div class="toggle-label">
+                            <span>DB Outage</span>
+                            <span>Simulate DB write failure</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="fault-db-outage">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Active Warnings -->
+                <div class="card">
+                    <div class="card-title">Active Alerts <span id="alert-count-badge" style="background:var(--color-warning); color:black; font-size:11px; padding:2px 6px; border-radius:10px; font-weight:700;">0</span></div>
+                    <div id="alerts-list" class="alerts-list">
+                        <!-- Alerts populated dynamically -->
+                        <div style="font-size:12px; color:var(--text-secondary); text-align:center; padding:20px 0;">No active alerts. System healthy.</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Ingestion Logs Table -->
+            <div class="card logs-container">
+                <div class="card-title">
+                    Telemetry Ingestion Log
+                    <div style="display:flex; gap:10px;">
+                        <button id="btn-run-tests" class="btn btn-secondary" style="padding:6px 12px; font-size:12px;">Run Tests</button>
+                        <button id="btn-download-pdf" class="btn btn-secondary" style="padding:6px 12px; font-size:12px;">Download PDF Report</button>
+                    </div>
+                </div>
+                
+                <div id="test-runner-container" style="display:none; margin-bottom: 20px;">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                        <span id="test-status-label">Automated Test Execution: Running...</span>
+                        <span id="test-progress">Please wait...</span>
+                    </div>
+                    <div class="test-output-panel" id="test-output">Preparing test run...</div>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table id="logs-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Vehicle ID</th>
+                                <th>Speed (km/h)</th>
+                                <th>Battery (%)</th>
+                                <th>Tire (PSI)</th>
+                                <th>Voltage</th>
+                                <th>GPS Location</th>
+                                <th>Status</th>
+                                <th>Validation Failures / Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-body">
+                            <tr>
+                                <td colspan="9" style="text-align:center; color:var(--text-secondary); padding:30px;">Waiting for telemetry ingestion...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JavaScript logic -->
+    <script>
+        // DOM Elements
+        const valSpeed = document.getElementById('val-speed');
+        const valBattery = document.getElementById('val-battery');
+        const valBatteryBar = document.getElementById('val-battery-bar');
+        const valTemp = document.getElementById('val-temp');
+        const valHealth = document.getElementById('val-health');
+        
+        const inputVehicleId = document.getElementById('input-vehicle-id');
+        const selectInterval = document.getElementById('select-interval');
+        const btnSimStart = document.getElementById('btn-sim-start');
+        const btnSimStop = document.getElementById('btn-sim-stop');
+        const btnSimApply = document.getElementById('btn-sim-apply');
+        
+        const faultPacketLoss = document.getElementById('fault-packet-loss');
+        const faultMqttDisconnect = document.getElementById('fault-mqtt-disconnect');
+        const faultCorruptPayload = document.getElementById('fault-corrupt-payload');
+        const faultDbOutage = document.getElementById('fault-db-outage');
+        
+        const alertsList = document.getElementById('alerts-list');
+        const alertCountBadge = document.getElementById('alert-count-badge');
+        const logsBody = document.getElementById('logs-body');
+        
+        const btnRunTests = document.getElementById('btn-run-tests');
+        const btnDownloadPdf = document.getElementById('btn-download-pdf');
+        const testRunnerContainer = document.getElementById('test-runner-container');
+        const testStatusLabel = document.getElementById('test-status-label');
+        const testOutput = document.getElementById('test-output');
+
+        // Chart Setup
+        const ctx = document.getElementById('liveChart').getContext('2d');
+        const maxChartDataPoints = 15;
+        const chartData = {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Speed (km/h)',
+                    borderColor: '#06b6d4',
+                    backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                    data: [],
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Battery (%)',
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                    data: [],
+                    borderWidth: 2,
+                    tension: 0.3,
+                    yAxisID: 'y1'
+                },
+                {
+                    label: 'Motor Temp (°C)',
+                    borderColor: '#f59e0b',
+                    data: [],
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    tension: 0.3,
+                    yAxisID: 'y'
+                }
+            ]
+        };
+
+        const liveChart = new Chart(ctx, {
+            type: 'line',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#9ca3af',
+                            font: { family: 'Inter', size: 11 }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                        ticks: { color: '#9ca3af', font: { family: 'Inter', size: 10 } }
+                    },
+                    y: {
+                        position: 'left',
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { color: '#9ca3af' },
+                        title: { display: true, text: 'Speed / Temp', color: '#9ca3af' }
+                    },
+                    y1: {
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: '#9ca3af' },
+                        min: 0,
+                        max: 100,
+                        title: { display: true, text: 'Battery %', color: '#9ca3af' }
+                    }
+                }
+            }
+        });
+
+        // Update Chart
+        function addChartData(timeStr, speed, battery, temp) {
+            if (chartData.labels.length >= maxChartDataPoints) {
+                chartData.labels.shift();
+                chartData.datasets[0].data.shift();
+                chartData.datasets[1].data.shift();
+                chartData.datasets[2].data.shift();
+            }
+            chartData.labels.push(timeStr);
+            chartData.datasets[0].data.push(speed);
+            chartData.datasets[1].data.push(battery);
+            chartData.datasets[2].data.push(temp);
+            liveChart.update('none'); // Quick update without full animation
+        }
+
+        // Fetch Live Telemetry
+        async function fetchTelemetry() {
+            try {
+                const response = await fetch('/telemetry?limit=10');
+                if (!response.ok) throw new Error("API error");
+                const data = await response.json();
+                
+                if (data.length > 0) {
+                    const latest = data[0];
+                    
+                    // Update Gauges
+                    valSpeed.innerText = latest.speed_kmh !== null ? latest.speed_kmh.toFixed(2) : "0.00";
+                    valBattery.innerText = latest.battery_pct !== null ? latest.battery_pct.toFixed(2) : "0.00";
+                    valBatteryBar.style.width = latest.battery_pct !== null ? `${latest.battery_pct}%` : "0%";
+                    valTemp.innerText = latest.motor_temp_c !== null ? latest.motor_temp_c.toFixed(2) : "0.00";
+                    valHealth.innerText = latest.vehicle_health_score !== null ? latest.vehicle_health_score.toFixed(2) : "100.00";
+                    
+                    // Set battery bar color based on level
+                    if (latest.battery_pct < 15) {
+                        valBatteryBar.style.background = 'var(--color-error)';
+                    } else if (latest.battery_pct < 30) {
+                        valBatteryBar.style.background = 'var(--color-warning)';
+                    } else {
+                        valBatteryBar.style.background = 'linear-gradient(to right, var(--color-success), #34d399)';
+                    }
+
+                    // Add to chart
+                    const time = new Date(latest.timestamp).toLocaleTimeString();
+                    addChartData(time, latest.speed_kmh, latest.battery_pct, latest.motor_temp_c);
+
+                    // Update Logs Table
+                    updateLogsTable(data);
+                }
+                
+                document.getElementById('connection-status').innerText = "Connected";
+                document.getElementById('connection-badge').classList.remove('alert-active');
+            } catch (err) {
+                console.error("Error fetching telemetry:", err);
+                document.getElementById('connection-status').innerText = "DB/API Offline";
+                document.getElementById('connection-badge').classList.add('alert-active');
+            }
+        }
+
+        // Update Logs Table
+        function updateLogsTable(records) {
+            let html = "";
+            records.forEach(r => {
+                const isValid = r.validation_result ? r.validation_result.is_valid : true;
+                const statusClass = isValid ? "valid" : "invalid";
+                const statusText = isValid ? "Valid" : "Invalid";
+                const time = new Date(r.timestamp).toLocaleTimeString();
+                
+                // Construct error/warning details
+                let details = "";
+                if (r.validation_result) {
+                    if (r.validation_result.errors && r.validation_result.errors.length > 0) {
+                        details += `<span class="error-cell" title="${r.validation_result.errors.join('; ')}">❌ ${r.validation_result.errors[0]}</span>`;
+                    }
+                    if (r.validation_result.warnings && r.validation_result.warnings.length > 0) {
+                        if (details) details += "<br>";
+                        details += `<span style="color:var(--color-warning); font-size:11px;" title="${r.validation_result.warnings.join('; ')}">⚠️ ${r.validation_result.warnings[0]}</span>`;
+                    }
+                }
+
+                html += `
+                    <tr>
+                        <td>${time}</td>
+                        <td><b>${r.vehicle_id}</b></td>
+                        <td>${r.speed_kmh !== null ? r.speed_kmh.toFixed(1) : "-"}</td>
+                        <td>${r.battery_pct !== null ? r.battery_pct.toFixed(1) : "-"}%</td>
+                        <td>${r.tire_pressure_psi !== null ? r.tire_pressure_psi.toFixed(1) : "-"}</td>
+                        <td>${r.battery_voltage !== null ? r.battery_voltage.toFixed(0) : "-"}V</td>
+                        <td><a href="https://maps.google.com/?q=${r.gps_lat},${r.gps_lon}" target="_blank" style="color:var(--accent-cyan); text-decoration:none;">📍 ${r.gps_lat.toFixed(4)}, ${r.gps_lon.toFixed(4)}</a></td>
+                        <td><span class="status-indicator ${statusClass}">${statusText}</span></td>
+                        <td>${details || '<span style="color:var(--text-secondary); font-size:11px;">-</span>'}</td>
+                    </tr>
+                `;
+            });
+            logsBody.innerHTML = html;
+        }
+
+        // Fetch Active Alerts
+        async function fetchAlerts() {
+            try {
+                const response = await fetch('/alerts?is_resolved=false');
+                if (!response.ok) throw new Error("API error");
+                const data = await response.json();
+                
+                alertCountBadge.innerText = data.length;
+                
+                if (data.length === 0) {
+                    alertsList.innerHTML = `<div style="font-size:12px; color:var(--text-secondary); text-align:center; padding:20px 0;">No active alerts. System healthy.</div>`;
+                    return;
+                }
+
+                let html = "";
+                data.forEach(alert => {
+                    const criticalClass = alert.severity === 'CRITICAL' ? 'critical' : '';
+                    const time = new Date(alert.created_at).toLocaleTimeString();
+                    html += `
+                        <div class="alert-item ${criticalClass}">
+                            <div class="alert-header">
+                                <span class="alert-type">${alert.alert_type} (${alert.severity})</span>
+                                <span class="alert-time">${time}</span>
+                            </div>
+                            <span class="alert-msg">${alert.message}</span>
+                        </div>
+                    `;
+                });
+                alertsList.innerHTML = html;
+            } catch (err) {
+                console.error("Error fetching alerts:", err);
+            }
+        }
+
+        // Control Simulator Commands
+        async function sendSimulatorCommand(action, body = {}) {
+            try {
+                const payload = { action, ...body };
+                const response = await fetch('/simulate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const resData = await response.json();
+                alert(resData.message || "Command sent!");
+            } catch (err) {
+                alert("Failed to send simulator command.");
+            }
+        }
+
+        btnSimStart.addEventListener('click', () => sendSimulatorCommand('start'));
+        btnSimStop.addEventListener('click', () => sendSimulatorCommand('stop'));
+        btnSimApply.addEventListener('click', () => {
+            const interval = parseFloat(selectInterval.value);
+            const vehicle_id = inputVehicleId.value;
+            sendSimulatorCommand('configure', { interval, vehicle_id });
+        });
+
+        // Fault Injection Toggles
+        async function applyFaults() {
+            const payload = {
+                packet_loss: faultPacketLoss.checked,
+                mqtt_disconnect: faultMqttDisconnect.checked,
+                corrupted_payload: faultCorruptPayload.checked,
+                db_unavailability: faultDbOutage.checked
+            };
+            
+            try {
+                const response = await fetch('/fault', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error("API error");
+            } catch (err) {
+                console.error("Failed to inject faults:", err);
+            }
+        }
+
+        [faultPacketLoss, faultMqttDisconnect, faultCorruptPayload, faultDbOutage].forEach(toggle => {
+            toggle.addEventListener('change', applyFaults);
+        });
+
+        // Download PDF Report
+        btnDownloadPdf.addEventListener('click', () => {
+            const vehicle_id = inputVehicleId.value;
+            window.location.href = `/reports/${vehicle_id}/pdf`;
+        });
+
+        // Run Automated Tests
+        btnRunTests.addEventListener('click', async () => {
+            testRunnerContainer.style.display = 'block';
+            testStatusLabel.innerText = "Automated Test Execution: Running...";
+            testOutput.innerText = "Initializing pytest runner inside virtual environment...";
+            
+            try {
+                const response = await fetch('/test', { method: 'POST' });
+                const data = await response.json();
+                const reportId = data.report_id;
+                
+                // Poll for test results
+                const pollInterval = setInterval(async () => {
+                    const reportRes = await fetch(`/test/${reportId}`);
+                    const reportData = await reportRes.json();
+                    
+                    if (reportData.status === 'completed') {
+                        clearInterval(pollInterval);
+                        testStatusLabel.innerText = "Automated Test Execution: COMPLETED";
+                        testOutput.innerText = reportData.stdout;
+                        testOutput.style.color = "#34d399"; // Green
+                    } else if (reportData.status === 'failed') {
+                        clearInterval(pollInterval);
+                        testStatusLabel.innerText = "Automated Test Execution: FAILED";
+                        testOutput.innerText = reportData.error || "Execution failed.";
+                        testOutput.style.color = "var(--color-error)"; // Red
+                    }
+                }, 1000);
+            } catch (err) {
+                testStatusLabel.innerText = "Automated Test Execution: ERROR";
+                testOutput.innerText = "Failed to trigger background test run.";
+                testOutput.style.color = "var(--color-error)";
+            }
+        });
+
+        // Initial Loop
+        fetchTelemetry();
+        fetchAlerts();
+        setInterval(fetchTelemetry, 1000);
+        setInterval(fetchAlerts, 2000);
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: telemetry_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-telemetry_db}
+      MYSQL_USER: ${MYSQL_USER:-telemetry_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-telemetry_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_pass}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0
+    container_name: telemetry_mqtt_broker
+    restart: always
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./docker/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -t 'healthcheck' -m 'ping' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telemetry_backend
+    restart: always
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=mysql+pymysql://${MYSQL_USER:-telemetry_user}:${MYSQL_PASSWORD:-telemetry_pass}@db:3306/${MYSQL_DATABASE:-telemetry_db}
+      - MQTT_BROKER_HOST=mqtt-broker
+      - MQTT_BROKER_PORT=1883
+      - MQTT_TELEMETRY_TOPIC=vehicle/telemetry
+      - MQTT_CONTROL_TOPIC=simulator/control
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt-broker:
+        condition: service_healthy
+
+  mqtt-subscriber:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telemetry_subscriber
+    restart: always
+    command: python -m mqtt.subscriber
+    environment:
+      - DATABASE_URL=mysql+pymysql://${MYSQL_USER:-telemetry_user}:${MYSQL_PASSWORD:-telemetry_pass}@db:3306/${MYSQL_DATABASE:-telemetry_db}
+      - MQTT_BROKER_HOST=mqtt-broker
+      - MQTT_BROKER_PORT=1883
+      - MQTT_TELEMETRY_TOPIC=vehicle/telemetry
+      - MQTT_CONTROL_TOPIC=simulator/control
+      - MQTT_CLIENT_ID_SUBSCRIBER=telemetry_subscriber
+    depends_on:
+      db:
+        condition: service_healthy
+      mqtt-broker:
+        condition: service_healthy
+
+  simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telemetry_simulator
+    restart: always
+    command: python -m simulator.simulator
+    environment:
+      - MQTT_BROKER_HOST=mqtt-broker
+      - MQTT_BROKER_PORT=1883
+      - MQTT_TELEMETRY_TOPIC=vehicle/telemetry
+      - MQTT_CONTROL_TOPIC=simulator/control
+      - SIMULATOR_VEHICLE_ID=VEHICLE_001
+      - SIMULATOR_INTERVAL_SECONDS=1.0
+    depends_on:
+      mqtt-broker:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: telemetry_prometheus
+    restart: always
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: telemetry_grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  db_data:
+  mosquitto_data:
+  mosquitto_log:
+  grafana_data:
